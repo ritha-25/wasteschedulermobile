@@ -120,7 +120,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Umurindi W\'isuku — Kigali Waste Management',
+            'Umurindi W\'isuku Kigali Waste Management',
             style: GoogleFonts.spaceGrotesk(
               color: Colors.white.withValues(alpha: 0.75),
               fontSize: 13,
@@ -153,8 +153,7 @@ class _TrustBadges extends StatelessWidget {
           ),
           const Spacer(),
           _BadgeChip('REMA'),
-          const SizedBox(width: 6),
-          _BadgeChip('CoK'),
+          const SizedBox(width: 6)
         ],
       ),
     );

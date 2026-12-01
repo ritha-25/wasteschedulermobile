@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'firebase_options.dart';
+import 'features/auth/presentation/login_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,9 +18,7 @@ class EcoPickApp extends StatelessWidget {
     return MaterialApp(
       title: 'EcoPick Rwanda',
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        body: Center(child: Text('EcoPick')),
-      ),
+      home: const LoginScreen(),
     );
   }
 }

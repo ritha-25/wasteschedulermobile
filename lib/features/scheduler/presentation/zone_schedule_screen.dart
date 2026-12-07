@@ -9,19 +9,21 @@ import '../../../core/widgets/app_bottom_nav.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../auth/data/auth_providers.dart';
 import '../domain/models/user_model.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _greenLight = Color(0xFFDCFCE7);
-const _surface = Color(0xFFF8F9FF);
-const _container = Color(0xFFEFF4FF);
-const _red = Color(0xFFDC2626);
-const _blue = Color(0xFF2563EB);
+Color get _card => AppColors.card;
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _greenLight => AppColors.greenLight;
+Color get _surface => AppColors.surface;
+Color get _container => AppColors.container;
+Color get _red => AppColors.red;
+Color get _blue => AppColors.blue;
 const _grey = Color(0xFF78716C);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 enum _Stream { organic, recycling, event }
 
@@ -39,6 +41,7 @@ class ZoneScheduleScreen extends ConsumerStatefulWidget {
 class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   int _filter = 0;
+  DateTime _selected = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
 
   List<_Stream> _streams(DateTime day, List<int> weekdays) {
     final list = <_Stream>[];
@@ -108,7 +111,7 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
     final user = ref.watch(currentAppUserProvider).value;
 
     if (user == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: _surface,
         body: Center(child: CircularProgressIndicator(color: _green)),
       );
@@ -157,13 +160,15 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
                 ),
                 const SizedBox(height: 14),
                 _calendar(weekdays),
+                const SizedBox(height: 10),
+                _selectedDay(weekdays),
                 const SizedBox(height: 14),
                 Container(
                   height: 120,
                   padding: const EdgeInsets.all(14),
                   alignment: Alignment.bottomLeft,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [Color(0xFF4D7C0F), _greenDark],
@@ -214,14 +219,14 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _card,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: _border),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.download, color: _textDark, size: 18),
+                        Icon(Icons.download, color: _textDark, size: 18),
                         const SizedBox(width: 8),
                         Text('Download ${user.sector ?? ''} Zone Schedule (.PDF)',
                             style: _t(13, FontWeight.w600, _textDark)),
@@ -281,7 +286,7 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _card,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: _border),
                   ),
@@ -290,25 +295,28 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
                     children: [
                       Text('Change', style: _t(11, FontWeight.w700, _textDark)),
                       const SizedBox(width: 4),
-                      const Icon(Icons.swap_horiz, size: 14, color: _green),
+                      Icon(Icons.swap_horiz, size: 14, color: _green),
                     ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Icons.event_busy_outlined, color: _red, size: 16),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text('1 Umuganda exception impacts next pickup',
-                    style: _t(11, FontWeight.w500, _textMid)),
-              ),
-              Text('UPDATED TODAY', style: _t(9, FontWeight.w700, _green)),
-            ],
-          ),
+          if (upcomingUmuganda(DateTime.now(), daysAhead: 7) != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.groups_outlined, color: _red, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Umuganda this week: ${_date(upcomingUmuganda(DateTime.now(), daysAhead: 7)!)}',
+                    style: _t(11, FontWeight.w500, _textMid),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -323,7 +331,7 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
       ),
@@ -331,7 +339,7 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.calendar_month_outlined, color: _green, size: 20),
+              Icon(Icons.calendar_month_outlined, color: _green, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('${monthNames[_month.month - 1]} ${_month.year}',
@@ -378,7 +386,9 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
   }
 
   Widget _dayCell(DateTime day, List<int> weekdays, DateTime today) {
-    final isToday = day.year == today.year && day.month == today.month && day.day == today.day;
+    final isToday = sameDay(day, today);
+    final past = day.isBefore(DateTime(today.year, today.month, today.day));
+    final chosen = sameDay(day, _selected);
     final dots = _streams(day, weekdays).where(_matches).toList();
     final colors = {
       _Stream.organic: _green,
@@ -386,29 +396,75 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
       _Stream.event: _red,
     };
 
-    return Container(
-      margin: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: isToday ? _greenLight : null,
-        borderRadius: BorderRadius.circular(10),
-        border: isToday ? Border.all(color: _green) : null,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('${day.day}', style: _t(14, FontWeight.w700, _textDark)),
-          const SizedBox(height: 3),
-          Row(
+    return GestureDetector(
+      onTap: past ? null : () => setState(() => _selected = day),
+      child: Opacity(
+        opacity: past ? 0.35 : 1,
+        child: Container(
+          margin: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: chosen ? _green : (isToday ? _greenLight : null),
+            borderRadius: BorderRadius.circular(10),
+            border: isToday && !chosen ? Border.all(color: _green) : null,
+          ),
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (final s in dots)
-                Container(
-                  width: 5,
-                  height: 5,
-                  margin: const EdgeInsets.symmetric(horizontal: 1),
-                  decoration: BoxDecoration(color: colors[s], shape: BoxShape.circle),
-                ),
+              Text('${day.day}',
+                  style: _t(14, FontWeight.w700, chosen ? Colors.white : _textDark)),
+              const SizedBox(height: 3),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final s in dots)
+                    Container(
+                      width: 5,
+                      height: 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration: BoxDecoration(
+                        color: chosen ? Colors.white : colors[s],
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                ],
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _selectedDay(List<int> weekdays) {
+    final streams = _streams(_selected, weekdays);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_date(_selected), style: _t(14, FontWeight.w700, _textDark)),
+          const SizedBox(height: 6),
+          if (streams.isEmpty)
+            Text('No pickup on this day.', style: _t(12, FontWeight.w400, _textLight))
+          else
+            for (final s in streams)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(_label(s), style: _t(12, FontWeight.w500, _textMid)),
+              ),
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: () => context.go('/sacks'),
+            child: Text(
+              'Need an extra collection? Book a special pickup',
+              style: _t(12, FontWeight.w700, _green),
+            ),
           ),
         ],
       ),
@@ -470,7 +526,7 @@ class _ZoneScheduleScreenState extends ConsumerState<ZoneScheduleScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _card,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _border),
       ),

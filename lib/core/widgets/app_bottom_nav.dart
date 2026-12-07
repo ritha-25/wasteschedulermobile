@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _border = Color(0xFFE5E7EB);
-const _textLight = Color(0xFF6B7280);
+Color get _card => AppColors.card;
+Color get _green => AppColors.green;
+Color get _border => AppColors.border;
+Color get _textLight => AppColors.textLight;
 
 class AppBottomNav extends StatelessWidget {
   final String current;
@@ -23,8 +25,8 @@ class AppBottomNav extends StatelessWidget {
     ];
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: _card,
         border: Border(top: BorderSide(color: _border)),
       ),
       padding: EdgeInsets.only(

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenLight = Color(0xFFDCFCE7);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textLight = Color(0xFF6B7280);
+Color get _card => AppColors.card;
+Color get _green => AppColors.green;
+Color get _greenLight => AppColors.greenLight;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textLight => AppColors.textLight;
 
 class AppTopBar extends StatelessWidget {
   final String location;
@@ -17,8 +19,8 @@ class AppTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: _card,
         border: Border(bottom: BorderSide(color: _border)),
       ),
       padding: EdgeInsets.only(
@@ -36,7 +38,7 @@ class AppTopBar extends StatelessWidget {
               color: _greenLight,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.recycling, color: _green, size: 20),
+            child: Icon(Icons.recycling, color: _green, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -81,7 +83,7 @@ class AppTopBar extends StatelessWidget {
           ),
           GestureDetector(
             onTap: () => context.push('/report'),
-            child: const Icon(Icons.notifications_none_rounded, color: _textDark, size: 22),
+            child: Icon(Icons.notifications_none_rounded, color: _textDark, size: 22),
           ),
           const SizedBox(width: 12),
           GestureDetector(

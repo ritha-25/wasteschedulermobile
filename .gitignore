@@ -47,3 +47,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 wastepickupScreensti/
+Capstone-Submission-Guide.pdf
+SESSION_TOPICS_BY_SESSION.md
+WASTEPICKUP_BUILD_PROMPT.md
+android/build/

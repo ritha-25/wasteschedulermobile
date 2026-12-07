@@ -2,17 +2,21 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:wastepickup/features/auth/data/auth_providers.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _surface = Color(0xFFF8F9FF);
-const _card = Color(0xFFFFFFFF);
-const _container = Color(0xFFEFF4FF);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _surface => AppColors.surface;
+Color get _card => AppColors.card;
+Color get _container => AppColors.container;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 const _districts = ['Gasabo', 'Kicukiro', 'Nyarugenge'];
 
@@ -96,7 +100,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         'onboardingComplete': true,
         'updatedAt': Timestamp.now(),
       });
-      if (mounted) Navigator.of(context).pushReplacementNamed('/home');
+      if (mounted) {
+        ProviderScope.containerOf(context).invalidate(currentAppUserProvider);
+        context.go('/home');
+      }
     } catch (e) {
       setState(() {
         _error = 'Failed to save. Please try again.';
@@ -225,7 +232,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -342,7 +349,7 @@ class _Dropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: onChanged == null ? const Color(0xFFF3F4F6) : _card,
+        color: onChanged == null ? AppColors.container : _card,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: value != null ? _green : _border,
@@ -441,7 +448,7 @@ class _ConcessionaireCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _container,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -452,7 +459,7 @@ class _ConcessionaireCard extends StatelessWidget {
               color: _green.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.local_shipping_outlined,
+            child: Icon(Icons.local_shipping_outlined,
                 color: _green, size: 20),
           ),
           const SizedBox(width: 12),
@@ -551,7 +558,7 @@ class _BinTypeSelector extends StatelessWidget {
                   ),
                 ),
                 if (isSelected)
-                  const Icon(Icons.check_circle, color: _green, size: 20),
+                  Icon(Icons.check_circle, color: _green, size: 20),
               ],
             ),
           ),
@@ -620,20 +627,20 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: AppColors.redLight,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 16),
+          Icon(Icons.error_outline, color: AppColors.red, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 13,
-                color: const Color(0xFF991B1B),
+                color: AppColors.red,
                 height: 1.4,
               ),
             ),

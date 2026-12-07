@@ -16,7 +16,7 @@ String _friendly(String code) {
     'invalid-credential'        => 'Incorrect email or password.',
     'user-not-found'            => 'No account found with that email.',
     'too-many-requests'         => 'Too many attempts. Please wait and try again.',
-    'network-request-failed'    => 'No internet connection.',
+    'network-request-failed'    => 'No internet connection. Connect to the internet to sign in.',
     'invalid-phone-number'      => 'Enter a valid Rwandan phone number.',
     'quota-exceeded'            => 'SMS quota exceeded. Try again later.',
     'invalid-verification-code' => 'The OTP code is incorrect.',
@@ -29,17 +29,26 @@ class AuthRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  Future<AppUser> signUpWithEmail({
-    required String email,
-    required String password,
+  Future<void> register({
     required String fullName,
+    required String email,
+    required String phone,
+    required String password,
   }) async {
     try {
       final credential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      return await getOrCreateUser(credential.user!);
+      await _db.collection('users').doc(credential.user!.uid).set({
+        'fullName': fullName,
+        'email': email,
+        'phone': phone,
+        'authMethods': ['email'],
+        'onboardingComplete': false,
+        'createdAt': Timestamp.now(),
+      }, SetOptions(merge: true));
+      await _auth.signOut();
     } on FirebaseAuthException catch (e) {
       throw AuthException(_friendly(e.code));
     }
@@ -116,7 +125,12 @@ class AuthRepository {
 
   Future<AppUser> getOrCreateUser(User firebaseUser) async {
     final ref = _db.collection('users').doc(firebaseUser.uid);
-    final snap = await ref.get();
+    DocumentSnapshot<Map<String, dynamic>> snap;
+    try {
+      snap = await ref.get().timeout(const Duration(seconds: 8));
+    } catch (_) {
+      snap = await ref.get(const GetOptions(source: Source.cache));
+    }
 
     if (snap.exists) {
       return AppUser.fromMap(snap.data()!, snap.id);
@@ -131,7 +145,8 @@ class AuthRepository {
       createdAt: DateTime.now(),
     );
 
-    await ref.set(newUser.toMap());
+    final data = newUser.toMap()..removeWhere((_, v) => v == null);
+    await ref.set(data, SetOptions(merge: true));
     return newUser;
   }
 

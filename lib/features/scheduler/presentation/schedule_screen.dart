@@ -5,17 +5,18 @@ import '../data/schedule_providers.dart';
 import '../data/weather_service.dart';
 import '../domain/models/pickup_schedule.dart';
 import '../domain/models/weather_model.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _surface = Color(0xFFF8F9FF);
-const _card = Color(0xFFFFFFFF);
-const _amber = Color(0xFFD97706);
-const _amberLight = Color(0xFFFEF3C7);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _surface => AppColors.surface;
+Color get _card => AppColors.card;
+Color get _amber => AppColors.amber;
+Color get _amberLight => AppColors.amberLight;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({super.key});
@@ -88,7 +89,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                   ),
                   const SizedBox(height: 12),
                   schedules.when(
-                    loading: () => const Center(child: CircularProgressIndicator(color: _green)),
+                    loading: () => Center(child: CircularProgressIndicator(color: _green)),
                     error: (e, _) => _ErrorCard(message: e.toString()),
                     data: (list) {
                       if (list.isEmpty) {
@@ -122,7 +123,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -187,9 +188,9 @@ class _WeatherCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isGood ? const Color(0xFFF0FDF4) : _amberLight,
+        color: isGood ? AppColors.greenLight : _amberLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isGood ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A)),
+        border: Border.all(color: isGood ? AppColors.border : AppColors.border),
       ),
       child: Row(
         children: [
@@ -204,7 +205,7 @@ class _WeatherCard extends StatelessWidget {
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isGood ? const Color(0xFF166534) : const Color(0xFF92400E),
+                    color: isGood ? const Color(0xFF166534) : AppColors.amber,
                   ),
                 ),
                 Text(
@@ -257,10 +258,10 @@ class _ScheduleTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
+              color: AppColors.greenLight,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.calendar_today_outlined, color: _green, size: 22),
+            child: Icon(Icons.calendar_today_outlined, color: _green, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -283,7 +284,7 @@ class _ScheduleTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.business_outlined, color: _textLight, size: 12),
+                    Icon(Icons.business_outlined, color: _textLight, size: 12),
                     const SizedBox(width: 4),
                     Text(
                       schedule.concessionaire,
@@ -337,7 +338,7 @@ class _EmptySchedules extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.calendar_month_outlined, color: _textLight, size: 36),
+          Icon(Icons.calendar_month_outlined, color: _textLight, size: 36),
           const SizedBox(height: 10),
           Text(
             'No schedules loaded yet',
@@ -367,13 +368,13 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: AppColors.redLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
       ),
       child: Text(
         'Could not load schedules: $message',
-        style: GoogleFonts.spaceGrotesk(fontSize: 13, color: const Color(0xFF991B1B)),
+        style: GoogleFonts.spaceGrotesk(fontSize: 13, color: AppColors.red),
       ),
     );
   }

@@ -5,17 +5,18 @@ import 'package:go_router/go_router.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
 import '../../scheduler/data/report_repository.dart';
 import '../../scheduler/domain/models/report_model.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _surface = Color(0xFFF8F9FF);
-const _card = Color(0xFFFFFFFF);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
-const _red = Color(0xFFDC2626);
-const _redLight = Color(0xFFFEF2F2);
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _surface => AppColors.surface;
+Color get _card => AppColors.card;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
+Color get _red => AppColors.red;
+Color get _redLight => AppColors.redLight;
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -43,14 +44,16 @@ class _ReportScreenState extends State<ReportScreen> {
       _error = null;
     });
     try {
-      await _repo.addReport(_uid, desc);
+      final saved = await _repo.addReport(_uid, desc);
       _descCtrl.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: _green,
             content: Text(
-              'Report submitted. We will follow up shortly.',
+              saved
+                  ? 'Report sent. A crew will come back to collect it at no charge.'
+                  : 'You are offline. Your report is saved and will be sent when you reconnect.',
               style: GoogleFonts.spaceGrotesk(color: Colors.white),
             ),
           ),
@@ -136,7 +139,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -199,19 +202,19 @@ class _InfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _redLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(color: _red.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.report_problem_outlined, color: _red, size: 20),
+          Icon(Icons.report_problem_outlined, color: _red, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'If your waste was not collected on the scheduled day, submit a report. Our team will investigate within 48 hours.',
+              'Waste not collected on your pickup day? Tell us below. Re-collection is free, with no extra charge.',
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 13,
-                color: const Color(0xFF991B1B),
+                color: _red,
                 height: 1.5,
               ),
             ),
@@ -299,7 +302,7 @@ class _ReportHistory extends StatelessWidget {
       stream: repo.watchReports(uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: _green));
+          return Center(child: CircularProgressIndicator(color: _green));
         }
         final reports = snapshot.data ?? [];
         if (reports.isEmpty) {
@@ -351,7 +354,7 @@ class _ReportTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: resolved ? const Color(0xFFDCFCE7) : _redLight,
+              color: resolved ? AppColors.greenLight : _redLight,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -384,7 +387,7 @@ class _ReportTile extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: resolved ? const Color(0xFFDCFCE7) : const Color(0xFFFEF9C3),
+                        color: resolved ? AppColors.greenLight : AppColors.amberLight,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -392,7 +395,7 @@ class _ReportTile extends StatelessWidget {
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: resolved ? _green : const Color(0xFFB45309),
+                          color: resolved ? _green : AppColors.amber,
                         ),
                       ),
                     ),
@@ -422,16 +425,16 @@ class _ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: _redLight,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: _red, size: 15),
+          Icon(Icons.error_outline, color: _red, size: 15),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.spaceGrotesk(fontSize: 13, color: const Color(0xFF991B1B)),
+              style: GoogleFonts.spaceGrotesk(fontSize: 13, color: AppColors.red),
             ),
           ),
         ],

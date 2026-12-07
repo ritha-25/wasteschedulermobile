@@ -3,17 +3,17 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../scheduler/domain/models/user_model.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _surface = Color(0xFFF8F9FF);
-const _card = Color(0xFFFFFFFF);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
-const _amber = Color(0xFFD97706);
-const _amberLight = Color(0xFFFEF3C7);
+Color get _container => AppColors.container;
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _surface => AppColors.surface;
+Color get _card => AppColors.card;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 const _concessionaireInfo = {
   'Agruni Ltd': {
@@ -76,7 +76,7 @@ class _ConcessionaireScreenState extends State<ConcessionaireScreen> {
         children: [
           _Header(onBack: () => Navigator.pop(context)),
           if (_loading)
-            const Expanded(child: Center(child: CircularProgressIndicator(color: _green)))
+            Expanded(child: Center(child: CircularProgressIndicator(color: _green)))
           else
             Expanded(
               child: SingleChildScrollView(
@@ -129,7 +129,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -194,7 +194,7 @@ class _YourOperatorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_greenDark, _green],
@@ -287,10 +287,10 @@ class _ConcessionaireTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: AppColors.greenLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.local_shipping_outlined, color: _green, size: 20),
+                child: Icon(Icons.local_shipping_outlined, color: _green, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -374,21 +374,21 @@ class _RemaNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _amberLight,
+        color: _container,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: _border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: _amber, size: 16),
+          Icon(Icons.info_outline, color: _green, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'All operators are licensed by REMA and the City of Kigali under the Integrated Solid Waste Management policy.',
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 12,
-                color: const Color(0xFF92400E),
+                color: _textMid,
                 height: 1.5,
               ),
             ),

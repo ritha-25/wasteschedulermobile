@@ -8,17 +8,19 @@ import '../../../core/widgets/app_bottom_nav.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../scheduler/domain/models/user_model.dart';
+import 'truck_map_card.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _greenLight = Color(0xFFDCFCE7);
-const _surface = Color(0xFFF8F9FF);
-const _container = Color(0xFFEFF4FF);
-const _red = Color(0xFFDC2626);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
+Color get _card => AppColors.card;
+Color get _green => AppColors.green;
+Color get _greenLight => AppColors.greenLight;
+Color get _surface => AppColors.surface;
+Color get _container => AppColors.container;
+Color get _red => AppColors.red;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -63,12 +65,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final user = ref.watch(currentAppUserProvider).value;
 
     if (user == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: _surface,
         body: Center(child: CircularProgressIndicator(color: _green)),
       );
     }
 
+    final umuganda = upcomingUmuganda(_now);
     final next = nextPickup(weekdaysFor(user.concessionaire), _now);
     final firstName = (user.fullName ?? 'Resident').split(' ').first;
     final readyCount = _checked.where((c) => c).length;
@@ -99,14 +102,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: _card,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: _border),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.verified, color: _green, size: 14),
+                          Icon(Icons.verified, color: _green, size: 14),
                           const SizedBox(width: 4),
                           Text('$place • ${user.sector ?? ''}',
                               style: _t(11, FontWeight.w600, _textMid)),
@@ -116,10 +119,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                if (_noticeVisible) _notice(),
+                if (_noticeVisible && umuganda != null) _notice(umuganda, weekdaysFor(user.concessionaire)),
                 _pickupCard(user, next),
                 const SizedBox(height: 14),
-                _truckCard(user),
+                TruckMapCard(
+                  concessionaire: user.concessionaire ?? '',
+                  sector: user.sector ?? '',
+                ),
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -141,28 +147,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _notice() {
+  Widget _notice(DateTime day, List<int> weekdays) {
+    final today = sameDay(day, _now);
+    final when = today ? 'today' : 'on ${shortDate(day)}';
+    final moved = weekdays.contains(DateTime.saturday)
+        ? ' Your Saturday pickup moves to Sunday, 8:00 AM.'
+        : ' Your pickup days are not affected.';
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFE4E0),
+        color: AppColors.redLight,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.event_busy_outlined, color: _red, size: 20),
+          Icon(Icons.groups_outlined, color: _red, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Umuganda Notice', style: _t(13, FontWeight.w700, _textDark)),
+                Text('Umuganda $when', style: _t(13, FontWeight.w700, _textDark)),
                 const SizedBox(height: 2),
                 Text(
-                  'Saturday pickup shifted to Sunday, 8:00 AM due to community service.',
+                  'Community work runs from 8:00 AM to 11:00 AM.$moved',
                   style: _t(12, FontWeight.w400, _textMid),
                 ),
               ],
@@ -170,7 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           GestureDetector(
             onTap: () => setState(() => _noticeVisible = false),
-            child: const Icon(Icons.close, size: 18, color: _textMid),
+            child: Icon(Icons.close, size: 18, color: _textMid),
           ),
         ],
       ),
@@ -182,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
       ),
@@ -224,7 +235,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.check_circle_outline, color: _green, size: 20),
+                Icon(Icons.check_circle_outline, color: _green, size: 20),
               ],
             ),
           ),
@@ -248,56 +259,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _truckCard(AppUser user) {
-    return Container(
-      height: 150,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF365314), _greenDark],
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Stack(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text('LIVE • SECTOR ${user.sector ?? ''}'.toUpperCase(),
-                style: _t(9, FontWeight.w700, Colors.white)),
-          ),
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Truck 1.2 km away', style: _t(17, FontWeight.w700, Colors.white)),
-                Text('En route to ${user.sector ?? ''} • ${user.street ?? ''}',
-                    style: _t(11, FontWeight.w400, Colors.white70)),
-              ],
-            ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(color: _green, shape: BoxShape.circle),
-              child: const Icon(Icons.navigation, color: Colors.white, size: 18),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _actions() {
     final items = [
       ('Pay Tariff', '3,000 RWF', Icons.payments_outlined, '/billing', true),
@@ -305,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ('Report Missed', 'Log exception', Icons.warning_amber_rounded, '/report', false),
       ('Special Bulky', 'Garden & e-waste', Icons.inventory_2_outlined, '/sacks', false),
     ];
-    final bg = [_green, _greenLight, const Color(0xFFFFE4E0), _container];
+    final bg = [_green, _greenLight, AppColors.redLight, _container];
     final fg = [Colors.white, _green, _red, _textMid];
 
     return GridView.count(
@@ -322,7 +283,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: i == 0 ? _green : Colors.white,
+                color: i == 0 ? _green : _card,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: _border),
               ),
@@ -375,7 +336,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
       ),

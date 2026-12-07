@@ -16,6 +16,8 @@ class AppUser {
   final List<String> collectionDays;
   final String? binType;
   final bool onboardingComplete;
+  final String? momoPhone;
+  final bool autoDebit;
   final DateTime createdAt;
 
   const AppUser({
@@ -34,6 +36,8 @@ class AppUser {
     this.collectionDays = const [],
     this.binType,
     this.onboardingComplete = false,
+    this.momoPhone,
+    this.autoDebit = false,
     required this.createdAt,
   });
 
@@ -54,6 +58,8 @@ class AppUser {
       collectionDays: List<String>.from(map['collectionDays'] ?? []),
       binType: map['binType'] as String?,
       onboardingComplete: map['onboardingComplete'] as bool? ?? false,
+      momoPhone: map['momoPhone'] as String?,
+      autoDebit: map['autoDebit'] as bool? ?? false,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
@@ -74,6 +80,8 @@ class AppUser {
       'collectionDays': collectionDays,
       'binType': binType,
       'onboardingComplete': onboardingComplete,
+      'momoPhone': momoPhone,
+      'autoDebit': autoDebit,
       'createdAt': Timestamp.fromDate(createdAt),
     };
   }
@@ -93,6 +101,8 @@ class AppUser {
     List<String>? collectionDays,
     String? binType,
     bool? onboardingComplete,
+    String? momoPhone,
+    bool? autoDebit,
     DateTime? createdAt,
   }) {
     return AppUser(
@@ -111,6 +121,8 @@ class AppUser {
       collectionDays: collectionDays ?? this.collectionDays,
       binType: binType ?? this.binType,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+      momoPhone: momoPhone ?? this.momoPhone,
+      autoDebit: autoDebit ?? this.autoDebit,
       createdAt: createdAt ?? this.createdAt,
     );
   }

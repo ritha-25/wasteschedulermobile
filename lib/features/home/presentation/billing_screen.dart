@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/utils/mobile_money.dart';
 import '../../../core/utils/pdf_export.dart';
 import '../../../core/utils/pickup_days.dart';
 import '../../../core/utils/rwanda_phone.dart';
@@ -13,26 +14,22 @@ import '../../auth/data/auth_providers.dart';
 import '../../scheduler/data/payment_providers.dart';
 import '../../scheduler/domain/models/payment_model.dart';
 import '../../scheduler/domain/models/user_model.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _greenLight = Color(0xFFDCFCE7);
-const _surface = Color(0xFFF8F9FF);
-const _container = Color(0xFFEFF4FF);
-const _amber = Color(0xFFD97706);
-const _amberLight = Color(0xFFFEF3C7);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
+Color get _card => AppColors.card;
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _greenLight => AppColors.greenLight;
+Color get _surface => AppColors.surface;
+Color get _container => AppColors.container;
+Color get _amber => AppColors.amber;
+Color get _amberLight => AppColors.amberLight;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 const _tariff = 3000;
-
-const _coverage = [
-  ('2x Weekly Curbside Collection', 'Direct compound pickup with color-coded biodegradable sacks.', Icons.local_shipping_outlined),
-  ('Nduba Landfill Eco-Sorting', 'Advanced organic waste extraction for Kigali urban agricultural fertilizer.', Icons.recycling),
-  ('Environmental Compliance', 'Audited carbon offset and zero-spill hydraulic transport standards.', Icons.eco_outlined),
-];
 
 const _contacts = {
   'Agruni Ltd': '+250788000001',
@@ -48,7 +45,6 @@ class BillingScreen extends ConsumerStatefulWidget {
 }
 
 class _BillingScreenState extends ConsumerState<BillingScreen> {
-  bool _showCoverage = true;
   bool _showAll = false;
 
   String get _uid => FirebaseAuth.instance.currentUser!.uid;
@@ -62,23 +58,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     if (!ok && mounted) _toast('Could not open this on your device.');
   }
 
-  Future<void> _pay(String method, String ussd) async {
-    await _open(Uri.parse('tel:${Uri.encodeComponent(ussd)}'));
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Payment complete?'),
-        content: Text('Did you authorize $_tariff RWF with $method?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
+  Future<void> _pay(String method) async {
+    final paid = await confirmMobileMoneyPayment(context, method, _tariff);
+    if (!paid || !mounted) return;
     final now = DateTime.now();
-    await ref.read(paymentRepositoryProvider).addPayment(
+    final saved = await ref.read(paymentRepositoryProvider).addPayment(
           _uid,
           Payment(
             id: '',
@@ -89,7 +73,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             paidAt: now,
           ),
         );
-    if (mounted) _toast('Payment recorded.');
+    if (mounted) {
+      _toast(saved
+          ? 'Payment saved. Your receipt is below.'
+          : 'You are offline. The receipt will be saved when you reconnect.');
+    }
   }
 
   Future<void> _changePhone(AppUser user) async {
@@ -129,7 +117,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tariff Info'),
+        title: const Text('Monthly fee'),
         content: const Text(
           'Official residential sanitation tariff: 3,000 RWF per month.\n\nRURA Gazetted No. 004/SAN',
         ),
@@ -154,7 +142,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final payments = ref.watch(paymentsProvider).value ?? const <Payment>[];
 
     if (user == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: _green)));
+      return Scaffold(body: Center(child: CircularProgressIndicator(color: _green)));
     }
 
     final now = DateTime.now();
@@ -185,9 +173,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 const SizedBox(height: 16),
                 _payCard(user),
                 const SizedBox(height: 16),
-                _initiative(user),
-                const SizedBox(height: 16),
-                _coveragePanel(),
+                _planPanel(days),
                 const SizedBox(height: 16),
                 if (operator.isNotEmpty) _operatorPanel(user, operator, days),
                 const SizedBox(height: 16),
@@ -198,11 +184,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.verified_user_outlined, color: _green, size: 18),
+                      Icon(Icons.verified_user_outlined, color: _green, size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Payments are processed through National Bank of Rwanda (BNR) licensed fintech gateways and synchronized instantly with Kigali City Council databases.',
+                          'You pay on your own phone. After you approve the prompt, confirm here and your receipt is saved.',
                           style: _t(11, FontWeight.w400, _textMid),
                         ),
                       ),
@@ -227,7 +213,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: _greenLight, borderRadius: BorderRadius.circular(18)),
-            child: const Icon(Icons.arrow_back, color: _green, size: 20),
+            child: Icon(Icons.arrow_back, color: _green, size: 20),
           ),
         ),
         const SizedBox(width: 12),
@@ -250,7 +236,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _border),
             ),
-            child: Text('Tariff Info', style: _t(11, FontWeight.w600, _textMid)),
+            child: Text('Fee info', style: _t(11, FontWeight.w600, _textMid)),
           ),
         ),
       ],
@@ -261,7 +247,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_greenDark, _green],
@@ -328,7 +314,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.phone_android, color: _green, size: 20),
+              Icon(Icons.phone_android, color: _green, size: 20),
               const SizedBox(width: 8),
               Expanded(child: Text('Pay Instantly via MoMo', style: _t(15, FontWeight.w700, _textDark))),
               Text('Instant USSD', style: _t(10, FontWeight.w600, _green)),
@@ -350,7 +336,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           ),
           const SizedBox(height: 12),
           GestureDetector(
-            onTap: () => _pay('MTN MoMo', '*182#'),
+            onTap: () => _pay('MTN MoMo'),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(12)),
@@ -376,16 +362,16 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           ),
           const SizedBox(height: 10),
           GestureDetector(
-            onTap: () => _pay('Airtel Money', '*500#'),
+            onTap: () => _pay('Airtel Money'),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: _container, borderRadius: BorderRadius.circular(12)),
               child: Row(
                 children: [
-                  _badge('AIR', const Color(0xFFFEE2E2), const Color(0xFFDC2626)),
+                  _badge('AIR', AppColors.redLight, AppColors.red),
                   const SizedBox(width: 10),
                   Expanded(child: Text('Pay with Airtel Money (*500#)', style: _t(13, FontWeight.w600, _textDark))),
-                  const Icon(Icons.chevron_right, color: _textLight),
+                  Icon(Icons.chevron_right, color: _textLight),
                 ],
               ),
             ),
@@ -427,84 +413,44 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     );
   }
 
-  Widget _initiative(AppUser user) {
-    return Container(
-      height: 130,
-      padding: const EdgeInsets.all(16),
-      alignment: Alignment.bottomLeft,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF4D7C0F), _greenDark],
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('CLEAN KIGALI INITIATIVE 2024', style: _t(10, FontWeight.w700, const Color(0xFFBBF7D0))),
-          const SizedBox(height: 4),
-          Text(
-            'Your monthly subscription directly funds clean neighborhood sorting, localized composting, and zero-leakage collection routes across ${user.district ?? 'Kigali'}.',
-            style: _t(11, FontWeight.w500, Colors.white),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _coveragePanel() {
+  Widget _planPanel(String days) {
+    final rows = [
+      (Icons.calendar_month_outlined, 'Your pickup days', '$days, ${timeWindow()}'),
+      (Icons.delete_outline, 'Monthly fee', '3,000 RWF for regular household waste collection'),
+      (Icons.shopping_bag_outlined, 'Extra sacks', '500 RWF each, delivered before your next pickup'),
+      (Icons.local_shipping_outlined, 'Special pickup', '2,000 RWF to collect extra waste on a day you choose'),
+      (Icons.report_problem_outlined, 'Missed pickup', 'Free. Report it and a crew comes back'),
+    ];
     return _Panel(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _showCoverage = !_showCoverage),
-            child: Row(
-              children: [
-                const Icon(Icons.receipt_long_outlined, color: _green, size: 20),
-                const SizedBox(width: 8),
-                Expanded(child: Text('What this 3,000 RWF covers', style: _t(14, FontWeight.w700, _textDark))),
-                Icon(_showCoverage ? Icons.expand_less : Icons.expand_more, color: _textLight),
-              ],
-            ),
-          ),
-          if (_showCoverage)
-            for (final c in _coverage)
-              Container(
-                margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: _container, borderRadius: BorderRadius.circular(12)),
-                child: Row(
-                  children: [
-                    CircleAvatar(radius: 16, backgroundColor: _greenLight, child: Icon(c.$3, color: _green, size: 16)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(c.$1, style: _t(13, FontWeight.w700, _textDark)),
-                          Text(c.$2, style: _t(11, FontWeight.w400, _textMid)),
-                        ],
-                      ),
+          Text('How your plan works', style: _t(14, FontWeight.w700, _textDark)),
+          const SizedBox(height: 6),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: _greenLight,
+                    child: Icon(r.$1, color: _green, size: 16),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(r.$2, style: _t(13, FontWeight.w700, _textDark)),
+                        Text(r.$3, style: _t(11, FontWeight.w400, _textLight)),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(color: _container, borderRadius: BorderRadius.circular(8)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Official Tariff Baseline', style: _t(9, FontWeight.w700, _textLight)),
-                Text('RURA Gazetted No. 004/SAN', style: _t(9, FontWeight.w700, _textDark)),
-              ],
             ),
-          ),
         ],
       ),
     );
@@ -590,7 +536,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       children: [
         Row(
           children: [
-            const Icon(Icons.history, color: _green, size: 18),
+            Icon(Icons.history, color: _green, size: 18),
             const SizedBox(width: 6),
             Expanded(child: Text('Payment Receipts', style: _t(15, FontWeight.w700, _textDark))),
             if (payments.length > 3)
@@ -607,13 +553,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _card,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: _border),
             ),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 18,
                   backgroundColor: _greenLight,
                   child: Icon(Icons.check_circle_outline, color: _green, size: 18),
@@ -644,7 +590,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.download, size: 12, color: _textMid),
+                            Icon(Icons.download, size: 12, color: _textMid),
                             const SizedBox(width: 3),
                             Text('PDF', style: _t(10, FontWeight.w700, _textMid)),
                           ],
@@ -687,8 +633,8 @@ String _displayPhone(String? e164) {
 
 class _Panel extends StatelessWidget {
   final Widget child;
-  final Color color;
-  const _Panel({required this.child, this.color = Colors.white});
+  final Color? color;
+  const _Panel({required this.child, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -696,9 +642,9 @@ class _Panel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? _card,
         borderRadius: BorderRadius.circular(16),
-        border: color == Colors.white ? Border.all(color: _border) : null,
+        border: color == null ? Border.all(color: _border) : null,
       ),
       child: child,
     );

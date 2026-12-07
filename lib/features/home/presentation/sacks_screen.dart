@@ -3,20 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
+import 'special_pickup_section.dart';
 import '../../scheduler/data/sack_repository.dart';
 import '../../scheduler/domain/models/sack_request_model.dart';
+import '../../../core/theme/app_colors.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _surface = Color(0xFFF8F9FF);
-const _card = Color(0xFFFFFFFF);
-const _container = Color(0xFFEFF4FF);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
-const _blue = Color(0xFF1D4ED8);
-const _blueLight = Color(0xFFEFF6FF);
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _surface => AppColors.surface;
+Color get _card => AppColors.card;
+Color get _container => AppColors.container;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
+Color get _blue => AppColors.blue;
+Color get _blueLight => AppColors.container;
 
 class SacksScreen extends StatefulWidget {
   const SacksScreen({super.key});
@@ -29,6 +31,7 @@ class _SacksScreenState extends State<SacksScreen> {
   final _repo = SackRepository();
   int _quantity = 1;
   bool _busy = false;
+  bool _special = false;
 
   String get _uid => FirebaseAuth.instance.currentUser!.uid;
   int get _total => _quantity * 500;
@@ -61,13 +64,15 @@ class _SacksScreenState extends State<SacksScreen> {
 
     setState(() => _busy = true);
     try {
-      await _repo.addRequest(_uid, _quantity);
+      final saved = await _repo.addRequest(_uid, _quantity);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: _green,
             content: Text(
-              'Request sent! Sacks will be delivered before next pickup.',
+              saved
+                  ? 'Request sent. Your sacks will arrive before the next pickup.'
+                  : 'You are offline. Your request is saved and will be sent when you reconnect.',
               style: GoogleFonts.spaceGrotesk(color: Colors.white),
             ),
           ),
@@ -101,6 +106,14 @@ class _SacksScreenState extends State<SacksScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _ModeSwitch(
+                    special: _special,
+                    onChanged: (v) => setState(() => _special = v),
+                  ),
+                  const SizedBox(height: 18),
+                  if (_special)
+                    const SpecialPickupSection()
+                  else ...[
                   _PriceNote(),
                   const SizedBox(height: 20),
                   _QuantityCard(
@@ -127,6 +140,7 @@ class _SacksScreenState extends State<SacksScreen> {
                   ),
                   const SizedBox(height: 12),
                   _RequestHistory(uid: _uid, repo: _repo),
+                  ],
                 ],
               ),
             ),
@@ -145,7 +159,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -177,7 +191,7 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Request Extra Sacks',
+                'Special Requests',
                 style: GoogleFonts.spaceGrotesk(
                   color: Colors.white,
                   fontSize: 18,
@@ -186,7 +200,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               Text(
-                '500 RWF per sack · Max 10 per request',
+                'Extra sacks or a one-off pickup',
                 style: GoogleFonts.spaceGrotesk(
                   color: Colors.white.withValues(alpha: 0.75),
                   fontSize: 12,
@@ -208,19 +222,19 @@ class _PriceNote extends StatelessWidget {
       decoration: BoxDecoration(
         color: _blueLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.shopping_bag_outlined, color: _blue, size: 20),
+          Icon(Icons.shopping_bag_outlined, color: _blue, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Standard green waste sacks are 500 RWF each. They will be delivered to your gate before your next scheduled pickup.',
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 13,
-                color: const Color(0xFF1E3A8A),
+                color: AppColors.textMid,
                 height: 1.5,
               ),
             ),
@@ -335,9 +349,9 @@ class _CounterButton extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: enabled ? _container : const Color(0xFFF3F4F6),
+          color: enabled ? _container : AppColors.container,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: enabled ? const Color(0xFFBFDBFE) : _border),
+          border: Border.all(color: enabled ? AppColors.border : _border),
         ),
         child: Icon(icon, color: enabled ? _blue : _textLight, size: 20),
       ),
@@ -395,7 +409,7 @@ class _RequestHistory extends StatelessWidget {
       stream: repo.watchRequests(uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: _green));
+          return Center(child: CircularProgressIndicator(color: _green));
         }
         final list = snapshot.data ?? [];
         if (list.isEmpty) {
@@ -448,7 +462,7 @@ class _RequestTile extends StatelessWidget {
               color: _container,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.shopping_bag_outlined, color: _blue, size: 20),
+            child: Icon(Icons.shopping_bag_outlined, color: _blue, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -472,6 +486,50 @@ class _RequestTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ModeSwitch extends StatelessWidget {
+  final bool special;
+  final ValueChanged<bool> onChanged;
+  const _ModeSwitch({required this.special, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String label, bool value) {
+      final active = special == value;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => onChanged(value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? _card : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: active ? Border.all(color: _border) : null,
+            ),
+            child: Text(
+              label,
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: active ? _green : _textLight,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: _container,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [option('Extra sacks', false), option('Special pickup', true)]),
     );
   }
 }

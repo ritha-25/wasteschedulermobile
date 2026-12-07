@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../core/utils/safe_write.dart';
 import '../domain/models/payment_model.dart';
 
 class PaymentRepository {
@@ -15,7 +16,7 @@ class PaymentRepository {
         .map((snap) => snap.docs.map(Payment.fromDoc).toList());
   }
 
-  Future<void> addPayment(String uid, Payment payment) {
-    return _col(uid).add(payment.toMap());
+  Future<bool> addPayment(String uid, Payment payment) {
+    return confirmedWrite(_col(uid).add(payment.toMap()));
   }
 }

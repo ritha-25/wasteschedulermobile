@@ -6,14 +6,17 @@ import '../../../core/utils/pickup_days.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../scheduler/data/payment_providers.dart';
 import '../../scheduler/domain/models/user_model.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_provider.dart';
 
-const _green = Color(0xFF15803D);
-const _greenDark = Color(0xFF166534);
-const _surface = Color(0xFFF8F9FF);
-const _border = Color(0xFFE5E7EB);
-const _textDark = Color(0xFF111827);
-const _textMid = Color(0xFF374151);
-const _textLight = Color(0xFF6B7280);
+Color get _card => AppColors.card;
+Color get _green => AppColors.green;
+Color get _greenDark => AppColors.greenDark;
+Color get _surface => AppColors.surface;
+Color get _border => AppColors.border;
+Color get _textDark => AppColors.textDark;
+Color get _textMid => AppColors.textMid;
+Color get _textLight => AppColors.textLight;
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -71,7 +74,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final user = ref.watch(currentAppUserProvider).value;
 
     if (user == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: _surface,
         body: Center(child: CircularProgressIndicator(color: _green)),
       );
@@ -93,7 +96,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -140,7 +143,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _card,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: _border),
                   ),
@@ -219,7 +222,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SizedBox(height: 14),
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _card,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: _border),
                   ),
@@ -229,7 +232,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
-                            border: i == 0 ? null : const Border(top: BorderSide(color: _border)),
+                            border: i == 0 ? null : Border(top: BorderSide(color: _border)),
                           ),
                           child: Row(
                             children: [
@@ -255,6 +258,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.dark_mode_outlined, color: _textMid, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Dark mode',
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: _textDark,
+                          ),
+                        ),
+                      ),
+                      Switch(
+                        value: ref.watch(themeProvider),
+                        activeThumbColor: Colors.white,
+                        activeTrackColor: _green,
+                        onChanged: (v) => ref.read(themeProvider.notifier).setDark(v),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 20),
                 SizedBox(
                   height: 50,
@@ -263,8 +297,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     icon: const Icon(Icons.logout_rounded),
                     label: const Text('Sign out'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFDC2626),
-                      side: const BorderSide(color: Color(0xFFDC2626)),
+                      foregroundColor: AppColors.red,
+                      side: BorderSide(color: AppColors.red),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),

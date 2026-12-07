@@ -53,3 +53,26 @@ DateTime lastSaturday(int year, int month) {
   }
   return day;
 }
+
+DateTime? upcomingUmuganda(DateTime now, {int daysAhead = 2}) {
+  final today = DateTime(now.year, now.month, now.day);
+  for (final month in [now.month, now.month + 1]) {
+    final day = lastSaturday(now.year, month);
+    final diff = day.difference(today).inDays;
+    if (diff >= 0 && diff <= daysAhead) return day;
+  }
+  return null;
+}
+
+bool sameDay(DateTime a, DateTime b) {
+  return a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+String shortDate(DateTime d) {
+  return '${weekdayNames[d.weekday - 1].substring(0, 3)}, ${monthNames[d.month - 1].substring(0, 3)} ${d.day}';
+}
+
+String money(int value) {
+  final s = value.toString();
+  return s.length > 3 ? '${s.substring(0, s.length - 3)},${s.substring(s.length - 3)}' : s;
+}
